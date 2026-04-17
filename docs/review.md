@@ -11,6 +11,7 @@ The source reviews recorded the following checks:
 | `aztec compile` in `packages/contracts` | succeeds |
 | `aztec test` in `packages/contracts` | succeeds, but runs `0` test functions |
 | `pnpm run build` in `packages/ui` | succeeds after the artifact-loader import was changed to `@aztec/aztec.js/abi` |
+| `pnpm run lint` in `packages/ui` | fails |
 | `pnpm compile` at repo root | false positive / no-op because the pnpm filter matches no package |
 
 ## High Severity
@@ -199,6 +200,14 @@ Recommended fix: log the caught error server-side and, if appropriate, return a 
 - `packages/ui/src/lib/contract.ts:48`: `buttom` should be `button`.
 - `packages/ui/src/lib/aztec.ts:77-80`: `getSandboxAccountAddress` is marked `@deprecated` but is still used by API routes. Either drop the tag or migrate callers to `getBankAddress()`.
 - `packages/ui/src/components/IssueCardForm.tsx:52`: the default card number looks like a real PAN. Consider a clearly fake demo value.
+
+### L7. `pnpm run lint` is broken in `packages/ui`
+
+File: `packages/ui/package.json:9`
+
+Running `pnpm run lint` fails with `Invalid project directory provided, no such directory: .../packages/ui/lint` — `next` is treating `lint` as a directory argument rather than a subcommand. The repo also has no ESLint config and no `eslint` / `eslint-config-next` dependency, so the script has no working path even if the invocation were fixed.
+
+Recommended fix: either remove the `lint` script, or install `eslint` plus `eslint-config-next`, add a config, and replace the script with a direct `eslint` invocation.
 
 ## Suggested Fix Order
 
