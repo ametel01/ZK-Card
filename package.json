@@ -6,6 +6,9 @@
   "scripts": {
     "compile": "pnpm --filter contracts compile",
     "test": "pnpm --filter contracts test",
+    "lint": "pnpm --filter ui lint",
+    "format": "pnpm --filter ui format",
+    "format:check": "pnpm --filter ui format:check",
     "dev": "pnpm --filter ui dev",
     "build": "pnpm --filter ui build"
   }
