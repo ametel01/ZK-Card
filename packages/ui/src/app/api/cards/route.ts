@@ -23,7 +23,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const ownerStr = searchParams.get("owner");
     if (!ownerStr) {
-      return NextResponse.json({ error: "missing owner param" }, { status: 400 });
+      return NextResponse.json(
+        { error: "missing owner param" },
+        { status: 400 },
+      );
     }
 
     const contract = getContract();
@@ -32,8 +35,9 @@ export async function GET(request: Request) {
     // Pass `from: owner` so the PXE knows which address to decrypt notes for.
     // Without `from`, scopes defaults to [undefined] which throws in the PXE.
     // get_cards returns ([CardNote; MAX_NOTES_PER_PAGE], bool)
-    const simResult = await contract.methods.get_cards(owner, 0).simulate({ from: owner });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const simResult = await contract.methods
+      .get_cards(owner, 0)
+      .simulate({ from: owner });
     const [rawCards] = simResult.result as [RawCard[], boolean];
 
     const cards: CardNoteData[] = rawCards
@@ -51,14 +55,19 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { holderAddress, cardNumberHash, expiryYear, expiryMonth, creditLimit } =
-      body as {
-        holderAddress: string;
-        cardNumberHash: string;
-        expiryYear: number;
-        expiryMonth: number;
-        creditLimit: string;
-      };
+    const {
+      holderAddress,
+      cardNumberHash,
+      expiryYear,
+      expiryMonth,
+      creditLimit,
+    } = body as {
+      holderAddress: string;
+      cardNumberHash: string;
+      expiryYear: number;
+      expiryMonth: number;
+      creditLimit: string;
+    };
 
     const bankAddress = await getSandboxAccountAddress();
     const contract = getContract();
@@ -66,7 +75,13 @@ export async function POST(request: Request) {
 
     // Private function: send({ from }) generates ZK proof + submits tx
     await contract.methods
-      .issue_card(holder, BigInt(cardNumberHash), expiryYear, expiryMonth, BigInt(creditLimit))
+      .issue_card(
+        holder,
+        BigInt(cardNumberHash),
+        expiryYear,
+        expiryMonth,
+        BigInt(creditLimit),
+      )
       .send({ from: bankAddress });
 
     return NextResponse.json({ success: true });
@@ -89,7 +104,8 @@ interface RawCard {
 
 function parseCard(raw: RawCard): CardNoteData {
   return {
-    cardNumberHash: "0x" + BigInt(raw.card_number_hash).toString(16).padStart(64, "0"),
+    cardNumberHash:
+      "0x" + BigInt(raw.card_number_hash).toString(16).padStart(64, "0"),
     bankId: "0x" + BigInt(raw.bank_id).toString(16).padStart(64, "0"),
     expiryYear: Number(raw.expiry_year),
     expiryMonth: Number(raw.expiry_month),
