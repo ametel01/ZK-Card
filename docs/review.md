@@ -50,17 +50,17 @@ Without this, the admin and authorization API is misleading and ineffective.
 
 ### H3. The API is an unauthenticated signing and privacy oracle
 
-Files: `packages/ui/src/lib/aztec.ts:20-22`, `packages/ui/src/lib/aztec.ts:50-58`, `packages/ui/src/app/api/cards/route.ts:21-76`, `packages/ui/src/app/api/prove/route.ts:22-47`
+Files (pre-fix): `packages/ui/src/lib/aztec.ts` (now removed), `packages/ui/src/app/api/cards/route.ts`, `packages/ui/src/app/api/prove/route.ts`
 
-The Next.js server owns both the bank and user sandbox accounts via one embedded wallet. The API exposes that wallet without user authentication or session binding:
+At the time of the original review, the Next.js server owned both the bank and user sandbox accounts via one embedded wallet and exposed that wallet without user authentication or session binding:
 
-- `POST /api/cards` signs `issue_card` as the server bank account for any request body.
-- `GET /api/cards?owner=<address>` asks the server PXE to decrypt notes for the supplied owner.
-- `POST /api/prove` always proves from the fixed server user account returned by `getUserAddress()`.
+- `POST /api/cards` signed `issue_card` as the server bank account for any request body.
+- `GET /api/cards?owner=<address>` asked the server PXE to decrypt notes for the supplied owner.
+- `POST /api/prove` always proved from the fixed server user account.
 
-For a local sandbox demo this can be acceptable, but the code and UI read like a wallet-backed user app. In the current shape, the server is the wallet, not the browser user. This breaks the privacy model if deployed outside a local demo and makes proof generation prove possession by the server-configured user, not by the caller.
+For a local sandbox demo this was acceptable, but the UI read like a wallet-backed user app while the server was the actual wallet.
 
-Recommended fix: clearly label this as a single-server sandbox demo, or move account ownership and session proof to the client/wallet flow before exposing issuance, card reads, or proof generation.
+Applied fix: account ownership now lives in the browser via `@aztec/wallet-sdk`. `packages/ui/src/hooks/useAztec.tsx` establishes a secure channel, asks the user to verify the session emoji, and runs issuance, private card reads, and proof generation through the connected wallet. The `/api/cards`, `/api/prove`, and `/api/connect` routes return HTTP 410. The server retains only the ZKCard contract address registry.
 
 ## Medium Severity
 
@@ -72,7 +72,7 @@ The proof endpoint calls `.simulate({ from: accountAddr })`. That locally execut
 
 The UI and README say the proof is sent to the sequencer and verified on-chain, including the success message `Proof verified on-chain!`.
 
-Recommended fix: either change the implementation to submit a transaction, or change the copy to say the circuit is simulated/executed locally in the PXE and returns `bank_id` as a local public output.
+Recommended fix: change the implementation to submit a transaction
 
 ### M2. `prove_card_ownership` returns only a value the caller already supplied
 

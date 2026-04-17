@@ -6,6 +6,12 @@ A prototype for private credit card ownership on Aztec. A bank issues a card as 
 
 ## Architecture
 
+> **Wallet security model:** account ownership lives in the browser wallet flow.
+> The app establishes a wallet SDK secure channel, asks the user to verify the
+> session code, and then runs issuance, private card reads, and ownership proofs
+> through the connected wallet. The server only stores the current ZKCard contract
+> address for local demo convenience.
+
 **Issue** — bank calls `issue_card`; the card data is stored as an encrypted note in the holder's PXE, never exposed on-chain.
 
 ```mermaid
