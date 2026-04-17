@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAztec } from "@/hooks/useAztec";
-import type { CardNoteData } from "@/lib/contract";
+import type { CardNoteData } from "@/lib/zkcard";
 
 type Step = "loading" | "select" | "proving" | "success" | "error";
 
@@ -30,22 +30,19 @@ export function BuyModal({ onClose }: BuyModalProps) {
   const [provenBankId, setProvenBankId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Auto-connect and load cards on mount
+  // Auto-connect on mount only if no wallet session is active yet.
   useEffect(() => {
-    async function init() {
-      try {
-        await aztec.connect();
-      } catch {
-        // already connected — ignore
-      }
-    }
-    init();
+    if (aztec.address) return;
+    aztec.connect().catch((e) => {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStep("error");
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Once address is set, load cards and advance to select
+  // Once the verified wallet and contract are set, load cards.
   useEffect(() => {
-    if (!aztec.address) return;
+    if (!aztec.address || !aztec.contractAddress) return;
     aztec
       .refreshCards()
       .then(() => setStep("select"))
@@ -54,7 +51,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
         setStep("error");
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aztec.address]);
+  }, [aztec.address, aztec.contractAddress]);
 
   async function handleSelectCard(card: CardNoteData) {
     setStep("proving");
@@ -99,9 +96,15 @@ export function BuyModal({ onClose }: BuyModalProps) {
           {/* STEP: loading */}
           {step === "loading" && (
             <div className="flex items-center justify-center py-10">
-              <p className="text-indigo-400 text-sm animate-pulse">
-                Connecting wallet…
-              </p>
+              {aztec.status === "connected" && !aztec.contractAddress ? (
+                <p className="text-red-300 text-sm text-center">
+                  Attach or deploy a ZKCard contract before proving ownership.
+                </p>
+              ) : (
+                <p className="text-indigo-400 text-sm animate-pulse">
+                  Connecting wallet…
+                </p>
+              )}
             </div>
           )}
 

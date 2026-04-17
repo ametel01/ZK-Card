@@ -1,29 +1,27 @@
 import { NextResponse } from "next/server";
-import { getSandboxWallet, getSandboxAccountAddress } from "@/lib/aztec";
-import { deployZKCard, getContractAddress, attachZKCard } from "@/lib/contract";
+import { getContractAddress, setContractAddress } from "@/lib/contract";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const wallet = await getSandboxWallet();
-    const admin = await getSandboxAccountAddress();
-
-    let address: string;
 
     if (body.existingAddress) {
-      await attachZKCard(body.existingAddress, wallet);
-      address = body.existingAddress;
-    } else {
-      const existing = getContractAddress();
-      if (existing) {
-        address = existing;
-      } else {
-        const contract = await deployZKCard(wallet, admin);
-        address = contract.address.toString();
-      }
+      const address = setContractAddress(body.existingAddress);
+      return NextResponse.json({ contractAddress: address });
     }
 
-    return NextResponse.json({ contractAddress: address });
+    const existing = getContractAddress();
+    if (existing) {
+      return NextResponse.json({ contractAddress: existing });
+    }
+
+    return NextResponse.json(
+      {
+        error:
+          "Deploy with a connected Aztec wallet first, then register the contract address.",
+      },
+      { status: 400 },
+    );
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     return NextResponse.json({ error: msg }, { status: 500 });

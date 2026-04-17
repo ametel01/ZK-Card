@@ -47,12 +47,31 @@ export default function BankPage() {
           </div>
         )}
 
-        {aztec.status === "connected" && (
+        {aztec.status === "connected" && !aztec.contractAddress && (
+          <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">
+                Contract
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Deploy ZKCard with the connected wallet before issuing cards.
+              </p>
+            </div>
+            <button
+              onClick={aztec.deployContract}
+              disabled={aztec.isLoading}
+              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+            >
+              {aztec.isLoading ? "Deploying..." : "Deploy ZKCard"}
+            </button>
+          </div>
+        )}
+
+        {aztec.status === "connected" && aztec.contractAddress && (
           <IssueCardForm
             onIssue={aztec.issueCard}
             isLoading={aztec.isLoading}
             issuerAddress={aztec.address ?? undefined}
-            defaultHolderAddress={aztec.peerAddress ?? undefined}
           />
         )}
       </div>

@@ -48,7 +48,19 @@ export default function UserPage() {
           </div>
         )}
 
-        {aztec.status === "connected" && (
+        {aztec.status === "connected" && !aztec.contractAddress && (
+          <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5">
+            <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">
+              Contract
+            </h2>
+            <p className="text-xs text-gray-500 mt-1">
+              Attach an existing ZKCard contract from the bottom-right badge or
+              deploy one from the Bank Portal.
+            </p>
+          </div>
+        )}
+
+        {aztec.status === "connected" && aztec.contractAddress && (
           <>
             {/* Card gallery */}
             <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5 space-y-4">
@@ -88,7 +100,6 @@ export default function UserPage() {
             <ProveOwnership
               onProve={aztec.proveOwnership}
               isLoading={aztec.isLoading}
-              defaultBankId={aztec.peerAddress ?? ""}
             />
           </>
         )}

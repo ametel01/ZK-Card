@@ -1,6 +1,6 @@
 "use client";
 
-import type { CardNoteData } from "@/lib/contract";
+import type { CardNoteData } from "@/lib/zkcard";
 
 interface CreditCardProps {
   card: CardNoteData;

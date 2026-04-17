@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ContractStatusBadge } from "@/components/ContractStatusBadge";
+import { WalletProvider } from "@/hooks/useAztec";
 
 // Force all routes to render dynamically (no SSG) so the build doesn't try to
 // statically pre-render pages — which would require connecting to the sandbox.
@@ -19,8 +20,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {children}
-        <ContractStatusBadge />
+        <WalletProvider>
+          {children}
+          <ContractStatusBadge />
+        </WalletProvider>
       </body>
     </html>
   );

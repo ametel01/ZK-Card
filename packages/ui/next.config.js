@@ -4,14 +4,11 @@ const nextConfig = {
   // webpack resolves them from the real node_modules, keeping __dirname correct.
   serverExternalPackages: [
     "@aztec/aztec.js",
-    "@aztec/accounts",
     "@aztec/bb.js",
     "@aztec/stdlib",
     "@aztec/foundation",
     "@aztec/entrypoints",
-    "@aztec/wallets",
     "@aztec/wallet-sdk",
-    "@aztec/pxe",
     "@aztec/kv-store",
     "@aztec/simulator",
     "@aztec/bb-prover",

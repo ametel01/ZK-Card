@@ -6,24 +6,48 @@ type Status =
   | "checking"
   | "offline"
   | "not-deployed"
-  | "deploying"
+  | "attaching"
   | "ready"
-  | "deploy-error";
+  | "attach-error";
 
 const POLL_INTERVAL = 5000;
+const CONTRACT_ADDRESS_KEY = "zk-card-contract-address";
 
 export function ContractStatusBadge() {
   const [status, setStatus] = useState<Status>("checking");
   const [address, setAddress] = useState<string | null>(null);
-  const [deployError, setDeployError] = useState<string | null>(null);
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [showTooltip, setShowTooltip] = useState(false);
 
   const check = useCallback(async () => {
     try {
       const res = await fetch("/api/status");
       const data = await res.json();
+      if (data.status === "ready" && data.address) {
+        setStatus("ready");
+        setAddress(data.address);
+        localStorage.setItem(CONTRACT_ADDRESS_KEY, data.address);
+        return;
+      }
+
+      // Server has no address. Try to restore from localStorage so a server
+      // restart doesn't lose the deployed contract pointer.
+      const cached = localStorage.getItem(CONTRACT_ADDRESS_KEY);
+      if (cached) {
+        const restore = await fetch("/api/deploy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ existingAddress: cached }),
+        });
+        if (restore.ok) {
+          setStatus("ready");
+          setAddress(cached);
+          return;
+        }
+      }
+
       setStatus(data.status);
-      setAddress(data.address ?? null);
+      setAddress(null);
     } catch {
       setStatus("offline");
     }
@@ -43,18 +67,28 @@ export function ContractStatusBadge() {
     };
   }, [check]);
 
-  async function handleDeploy() {
-    setStatus("deploying");
-    setDeployError(null);
+  async function handleAttach() {
+    const existingAddress = window.prompt("Enter the deployed ZKCard address");
+    if (!existingAddress) return;
+
+    setStatus("attaching");
+    setAttachError(null);
     try {
-      const res = await fetch("/api/deploy", { method: "POST" });
+      const res = await fetch("/api/deploy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ existingAddress }),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      const stored = data.contractAddress ?? existingAddress;
       setStatus("ready");
+      setAddress(stored);
+      localStorage.setItem(CONTRACT_ADDRESS_KEY, stored);
       check();
     } catch (e) {
-      setDeployError(e instanceof Error ? e.message : String(e));
-      setStatus("deploy-error");
+      setAttachError(e instanceof Error ? e.message : String(e));
+      setStatus("attach-error");
     }
   }
 
@@ -62,33 +96,33 @@ export function ContractStatusBadge() {
     checking: "bg-gray-500 animate-pulse",
     offline: "bg-gray-600",
     "not-deployed": "bg-red-500",
-    deploying: "bg-yellow-400 animate-pulse",
+    attaching: "bg-yellow-400 animate-pulse",
     ready: "bg-green-400",
-    "deploy-error": "bg-red-500",
+    "attach-error": "bg-red-500",
   };
 
   const label: Record<Status, string> = {
     checking: "Checking…",
     offline: "Sandbox offline",
-    "not-deployed": "Deploy contract",
-    deploying: "Deploying…",
+    "not-deployed": "Attach contract",
+    attaching: "Attaching…",
     ready: "Contract ready",
-    "deploy-error": "Deploy failed — retry",
+    "attach-error": "Attach failed — retry",
   };
 
-  const clickable = status === "not-deployed" || status === "deploy-error";
+  const clickable = status === "not-deployed" || status === "attach-error";
 
   return (
     <div className="fixed bottom-5 right-5 z-50">
       <button
-        onClick={clickable ? handleDeploy : undefined}
+        onClick={clickable ? handleAttach : undefined}
         onMouseEnter={() =>
-          (status === "ready" || status === "deploy-error") &&
+          (status === "ready" || status === "attach-error") &&
           setShowTooltip(true)
         }
         onMouseLeave={() => setShowTooltip(false)}
         disabled={
-          status === "deploying" ||
+          status === "attaching" ||
           status === "checking" ||
           status === "offline"
         }
@@ -104,7 +138,7 @@ export function ContractStatusBadge() {
           }
         `}
         title={
-          status === "deploy-error" && deployError ? deployError : undefined
+          status === "attach-error" && attachError ? attachError : undefined
         }
       >
         <span
@@ -119,9 +153,9 @@ export function ContractStatusBadge() {
         </div>
       )}
 
-      {showTooltip && status === "deploy-error" && deployError && (
+      {showTooltip && status === "attach-error" && attachError && (
         <div className="absolute bottom-full right-0 mb-2 bg-gray-800 border border-red-800 rounded-lg px-3 py-2 text-xs text-red-400 max-w-xs shadow-xl">
-          {deployError}
+          {attachError}
         </div>
       )}
     </div>

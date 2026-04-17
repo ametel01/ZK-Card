@@ -3,13 +3,13 @@
 /**
  * IssueCardForm — Simulates a bank issuing a card to a holder.
  *
- * In a real scenario, only an authorized bank would submit this tx.
- * For the prototype, any connected wallet can issue (demonstrating the
- * mechanism before adding on-chain bank authorization).
+ * Only the admin or a bank authorized on-chain (`authorize_bank`) can submit
+ * this transaction; the contract asserts the sender's authorization.
  *
  * What happens on submit:
- *  1. The card number is hashed locally with keccak (placeholder; ideally
- *     Poseidon2 in a WASM module).
+ *  1. The card number is hashed locally as SHA-256, reduced mod the BN254 Fr
+ *     modulus so the result is a valid Noir `Field`. (Poseidon2 would be the
+ *     ideal in-circuit hash but requires a WASM module in the browser.)
  *  2. `issue_card` is called on the ZKCard contract.
  *  3. The PXE generates a ZK proof and sends the tx to the sandbox.
  *  4. The holder's PXE discovers the encrypted note and stores it locally.
@@ -27,12 +27,14 @@ interface IssueCardFormProps {
 
 // BN254 Fr modulus — Noir's Field type must be < this value.
 // SHA-256 is 256 bits; the modulus is ~254 bits, so ~25% of hashes would overflow
-// without the modulo. We reduce here so the value is always a valid Noir Field.
+// without the modulo. Note: a simple modular reduction is slightly biased
+// towards lower field elements, which is acceptable for this demo but should
+// be replaced with a circuit-native hash (e.g. Poseidon2) for production.
 const BN254_FR_MODULUS =
   21888242871839275222246405745257275088696311157297823662689037894645226208583n;
 
-// Naive hash for demo — replaces Poseidon2 which requires WASM.
-// Reduces mod Fr modulus so the value is always a valid Noir Field.
+// SHA-256 digest reduced mod the BN254 Fr modulus. Used instead of Poseidon2
+// because the browser lacks a Poseidon2 WASM module.
 async function hashCardNumber(cardNumber: string): Promise<bigint> {
   const enc = new TextEncoder().encode(cardNumber);
   const buf = await crypto.subtle.digest("SHA-256", enc);
