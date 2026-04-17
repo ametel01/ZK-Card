@@ -4,24 +4,19 @@ use aztec::macros::aztec;
 
 /// ZKCard: private credit card registry on Aztec.
 ///
-/// - Banks call `issue_card` (private) → creates a CardNote encrypted for the holder.
-/// - Holders call `prove_card_ownership` (private) → ZK proof of card ownership, reveals only bank_id.
+/// - Banks call `issue_card` (private) -> creates a CardNote encrypted for the holder.
+/// - Holders call `prove_card_ownership` (private) -> ZK proof of card ownership, reveals only bank_id.
 /// - Admin manages authorized banks in public state.
-/// - `get_cards` (utility) → local PXE read for the UI, no proof generated.
+/// - `get_cards` (utility) -> local PXE read for the UI, no proof generated.
 #[aztec]
 pub contract ZKCard {
     use crate::types::card_note::CardNote;
     use aztec::{
-        macros::{
-            functions::{external, initializer, view},
-            storage::storage,
-        },
+        macros::{functions::{external, initializer, view}, storage::storage},
         messages::message_delivery::MessageDelivery,
         note::{
-            constants::MAX_NOTES_PER_PAGE,
-            note_getter_options::NoteGetterOptions,
-            note_interface::NoteProperties,
-            note_viewer_options::NoteViewerOptions,
+            constants::MAX_NOTES_PER_PAGE, note_getter_options::NoteGetterOptions,
+            note_interface::NoteProperties, note_viewer_options::NoteViewerOptions,
         },
         protocol::{address::AztecAddress, traits::ToField},
         state_vars::{Map, Owned, PrivateSet, PublicMutable},
@@ -48,19 +43,13 @@ pub contract ZKCard {
 
     #[external("public")]
     fn authorize_bank(bank: AztecAddress) {
-        assert(
-            self.storage.admin.read().eq(self.msg_sender()),
-            "caller is not the admin",
-        );
+        assert(self.storage.admin.read().eq(self.msg_sender()), "caller is not the admin");
         self.storage.authorized_banks.at(bank).write(true);
     }
 
     #[external("public")]
     fn revoke_bank(bank: AztecAddress) {
-        assert(
-            self.storage.admin.read().eq(self.msg_sender()),
-            "caller is not the admin",
-        );
+        assert(self.storage.admin.read().eq(self.msg_sender()), "caller is not the admin");
         self.storage.authorized_banks.at(bank).write(false);
     }
 
@@ -81,7 +70,7 @@ pub contract ZKCard {
     // -------------------------------------------------------------------------
 
     /// Creates a CardNote encrypted for `holder` and commits its hash to the note tree.
-    /// bank_id is captured implicitly from msg_sender — not passed as argument.
+    /// bank_id is captured implicitly from msg_sender - not passed as argument.
     #[external("private")]
     fn issue_card(
         holder: AztecAddress,
