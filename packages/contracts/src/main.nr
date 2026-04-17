@@ -1,4 +1,5 @@
 mod types;
+mod test;
 
 use aztec::macros::aztec;
 
@@ -19,14 +20,16 @@ pub contract ZKCard {
             note_interface::NoteProperties, note_viewer_options::NoteViewerOptions,
         },
         protocol::{address::AztecAddress, traits::ToField},
-        state_vars::{Map, Owned, PrivateSet, PublicMutable},
+        state_vars::{DelayedPublicMutable, Map, Owned, PrivateSet, PublicImmutable},
         utils::comparison::Comparator,
     };
 
+    pub(crate) global BANK_AUTHORIZATION_DELAY: u64 = 1;
+
     #[storage]
     struct Storage<Context> {
-        admin: PublicMutable<AztecAddress, Context>,
-        authorized_banks: Map<AztecAddress, PublicMutable<bool, Context>, Context>,
+        admin: PublicImmutable<AztecAddress, Context>,
+        authorized_banks: Map<AztecAddress, DelayedPublicMutable<bool, BANK_AUTHORIZATION_DELAY, Context>, Context>,
         cards: Owned<PrivateSet<CardNote, Context>, Context>,
     }
 
@@ -34,7 +37,7 @@ pub contract ZKCard {
     #[initializer]
     fn constructor(admin: AztecAddress) {
         assert(!admin.is_zero(), "admin cannot be the zero address");
-        self.storage.admin.write(admin);
+        self.storage.admin.initialize(admin);
     }
 
     // -------------------------------------------------------------------------
@@ -44,13 +47,13 @@ pub contract ZKCard {
     #[external("public")]
     fn authorize_bank(bank: AztecAddress) {
         assert(self.storage.admin.read().eq(self.msg_sender()), "caller is not the admin");
-        self.storage.authorized_banks.at(bank).write(true);
+        self.storage.authorized_banks.at(bank).schedule_value_change(true);
     }
 
     #[external("public")]
     fn revoke_bank(bank: AztecAddress) {
         assert(self.storage.admin.read().eq(self.msg_sender()), "caller is not the admin");
-        self.storage.authorized_banks.at(bank).write(false);
+        self.storage.authorized_banks.at(bank).schedule_value_change(false);
     }
 
     #[external("public")]
@@ -62,7 +65,8 @@ pub contract ZKCard {
     #[external("public")]
     #[view]
     fn is_bank_authorized(bank: AztecAddress) -> bool {
-        self.storage.authorized_banks.at(bank).read()
+        self.storage.admin.read().eq(bank)
+            | self.storage.authorized_banks.at(bank).get_current_value()
     }
 
     // -------------------------------------------------------------------------
@@ -79,7 +83,14 @@ pub contract ZKCard {
         expiry_month: u32,
         credit_limit: u64,
     ) {
-        let bank_id = self.msg_sender().to_field();
+        let sender = self.msg_sender();
+        assert(
+            self.storage.admin.read().eq(sender)
+                | self.storage.authorized_banks.at(sender).get_current_value(),
+            "caller is not an authorized bank",
+        );
+
+        let bank_id = sender.to_field();
 
         let note = CardNote { card_number_hash, bank_id, expiry_year, expiry_month, credit_limit };
 
