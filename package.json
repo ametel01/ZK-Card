@@ -10,6 +10,7 @@
     "format": "pnpm --filter ui format",
     "format:check": "pnpm --filter ui format:check",
     "dev": "pnpm --filter ui dev",
+    "prebuild": "pnpm --filter contracts compile",
     "build": "pnpm --filter ui build"
   }
 }
