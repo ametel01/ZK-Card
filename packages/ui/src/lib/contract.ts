@@ -7,7 +7,7 @@
 
 import { Contract } from "@aztec/aztec.js/contracts";
 import { AztecAddress } from "@aztec/aztec.js/addresses";
-import { loadContractArtifact } from "@aztec/stdlib/abi";
+import { loadContractArtifact } from "@aztec/aztec.js/abi";
 import type { Wallet } from "@aztec/aztec.js/wallet";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
