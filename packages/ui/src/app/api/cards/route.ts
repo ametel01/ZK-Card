@@ -5,10 +5,10 @@ const WALLET_REQUIRED = {
     "Card issuance and reads require a verified client wallet session. Use the wallet flow in the browser.",
 };
 
-export async function GET() {
+export function GET() {
   return NextResponse.json(WALLET_REQUIRED, { status: 410 });
 }
 
-export async function POST() {
+export function POST() {
   return NextResponse.json(WALLET_REQUIRED, { status: 410 });
 }

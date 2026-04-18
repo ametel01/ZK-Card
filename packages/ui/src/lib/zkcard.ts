@@ -28,8 +28,7 @@ interface RawCard {
 
 export function parseCard(raw: RawCard): CardNoteData {
   return {
-    cardNumberHash:
-      "0x" + BigInt(raw.card_number_hash).toString(16).padStart(64, "0"),
+    cardNumberHash: "0x" + BigInt(raw.card_number_hash).toString(16).padStart(64, "0"),
     bankId: "0x" + BigInt(raw.bank_id).toString(16).padStart(64, "0"),
     expiryYear: Number(raw.expiry_year),
     expiryMonth: Number(raw.expiry_month),
@@ -37,20 +36,12 @@ export function parseCard(raw: RawCard): CardNoteData {
   };
 }
 
-export async function deployZKCard(
-  wallet: Wallet,
-  admin: AztecAddress,
-): Promise<Contract> {
-  const { contract } = await Contract.deploy(wallet, ZKCardArtifact, [
-    admin,
-  ]).send({ from: admin });
+export async function deployZKCard(wallet: Wallet, admin: AztecAddress): Promise<Contract> {
+  const { contract } = await Contract.deploy(wallet, ZKCardArtifact, [admin]).send({ from: admin });
   return contract;
 }
 
-export async function getZKCardContract(
-  wallet: Wallet,
-  address: string,
-): Promise<Contract> {
+export async function getZKCardContract(wallet: Wallet, address: string): Promise<Contract> {
   const addr = AztecAddress.fromString(address);
   const { instance } = await wallet.getContractMetadata(addr);
 

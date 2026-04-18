@@ -37,9 +37,7 @@ export default function StorePage() {
             <div className="my-1 w-8 border-t border-indigo-600" />
             <p className="text-indigo-500 text-[7px]">Buterin</p>
           </div>
-          <span className="text-xs text-indigo-800/80 font-mono">
-            whitepaper
-          </span>
+          <span className="text-xs text-indigo-800/80 font-mono">whitepaper</span>
         </div>
 
         {/* Details */}
@@ -47,12 +45,8 @@ export default function StorePage() {
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-white text-xl font-bold leading-tight">
-                  Ethereum Whitepaper
-                </h1>
-                <p className="text-gray-500 text-sm mt-1">
-                  Vitalik Buterin — 2013
-                </p>
+                <h1 className="text-white text-xl font-bold leading-tight">Ethereum Whitepaper</h1>
+                <p className="text-gray-500 text-sm mt-1">Vitalik Buterin — 2013</p>
               </div>
               <div className="text-right flex-shrink-0 space-y-1">
                 <span className="block text-xs font-semibold text-red-400 bg-red-900/30 border border-red-800/50 px-2 py-0.5 rounded-full">
@@ -62,8 +56,8 @@ export default function StorePage() {
             </div>
 
             <p className="text-gray-400 text-sm leading-relaxed">
-              The original paper proposing a Turing-complete blockchain for
-              smart contracts. Access is restricted to verified ZK Card holders.
+              The original paper proposing a Turing-complete blockchain for smart contracts. Access
+              is restricted to verified ZK Card holders.
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -80,12 +74,8 @@ export default function StorePage() {
 
           <div className="space-y-3">
             <div className="bg-gray-800/60 border border-gray-700 rounded-xl px-4 py-3 space-y-0.5">
-              <p className="text-xs text-gray-400 font-semibold">
-                For ZK Card holders only
-              </p>
-              <p className="text-xs text-gray-600">
-                Prove ZK Card ownership, reveal nothing
-              </p>
+              <p className="text-xs text-gray-400 font-semibold">For ZK Card holders only</p>
+              <p className="text-xs text-gray-600">Prove ZK Card ownership, reveal nothing</p>
             </div>
             <button
               onClick={() => setShowModal(true)}

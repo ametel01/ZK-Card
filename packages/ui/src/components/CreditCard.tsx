@@ -15,9 +15,9 @@ function bankGradient(bankId: string): string {
     "from-rose-600 to-pink-900",
     "from-amber-600 to-orange-900",
     "from-cyan-600 to-sky-900",
-  ];
+  ] as const;
   const idx = parseInt(bankId.slice(-4), 16) % gradients.length;
-  return gradients[idx];
+  return gradients[idx] ?? gradients[0];
 }
 
 // Show a masked card number derived from the hash (for UI only — not the real number)
@@ -53,7 +53,7 @@ export function CreditCard({ card, isVerified = false }: CreditCardProps) {
       <div className="absolute top-8 left-6">
         <div className="w-10 h-8 rounded bg-amber-300/80 border border-amber-400/60 flex items-center justify-center">
           <div className="w-6 h-5 rounded-sm border border-amber-500/60 grid grid-cols-3 gap-px p-0.5">
-            {[...Array(9)].map((_, i) => (
+            {Array.from({ length: 9 }, (_, i) => (
               <div key={i} className="bg-amber-500/40 rounded-sm" />
             ))}
           </div>
@@ -85,18 +85,12 @@ export function CreditCard({ card, isVerified = false }: CreditCardProps) {
       {/* Bottom row */}
       <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between">
         <div>
-          <p className="text-[10px] uppercase tracking-widest opacity-60">
-            Valid Thru
-          </p>
+          <p className="text-[10px] uppercase tracking-widest opacity-60">Valid Thru</p>
           <p className="text-sm font-bold tracking-wider">{expiry}</p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] uppercase tracking-widest opacity-60">
-            Limit
-          </p>
-          <p className="text-sm font-bold">
-            ${card.creditLimit.toLocaleString()}
-          </p>
+          <p className="text-[10px] uppercase tracking-widest opacity-60">Limit</p>
+          <p className="text-sm font-bold">${card.creditLimit.toLocaleString()}</p>
         </div>
         {/* Card network circles */}
         <div className="flex items-center -space-x-2 opacity-80">
@@ -115,7 +109,5 @@ export function CreditCard({ card, isVerified = false }: CreditCardProps) {
 
 /** Skeleton placeholder while cards are loading */
 export function CreditCardSkeleton() {
-  return (
-    <div className="w-80 h-48 rounded-2xl bg-gray-800 animate-pulse shadow-xl" />
-  );
+  return <div className="w-80 h-48 rounded-2xl bg-gray-800 animate-pulse shadow-xl" />;
 }

@@ -26,18 +26,17 @@ interface ProveOwnershipProps {
 
 type ProofStatus = "idle" | "proving" | "success" | "error";
 
-export function ProveOwnership({
-  onProve,
-  isLoading,
-  defaultBankId = "",
-}: ProveOwnershipProps) {
+export function ProveOwnership({ onProve, isLoading, defaultBankId = "" }: ProveOwnershipProps) {
   const [bankId, setBankId] = useState(defaultBankId);
   const [status, setStatus] = useState<ProofStatus>("idle");
   const [proofResult, setProofResult] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
 
   async function handleProve() {
-    if (!bankId) return;
+    if (!bankId) {
+      return;
+    }
+
     setStatus("proving");
     setProofResult("");
     setErrorMsg("");
@@ -102,16 +101,11 @@ export function ProveOwnership({
 
       {status === "success" && (
         <div className="bg-green-900/30 border border-green-700 rounded-xl p-3 space-y-1 animate-fade-in">
-          <p className="text-xs font-semibold text-green-300">
-            Proof verified on-chain!
-          </p>
+          <p className="text-xs font-semibold text-green-300">Proof verified on-chain!</p>
           <p className="text-xs text-gray-400">Public output (bank_id):</p>
-          <p className="text-xs font-mono text-green-200 break-all">
-            {proofResult}
-          </p>
+          <p className="text-xs font-mono text-green-200 break-all">{proofResult}</p>
           <p className="text-[10px] text-gray-500 mt-1">
-            This is the ONLY information revealed. Your card details remain
-            private.
+            This is the ONLY information revealed. Your card details remain private.
           </p>
         </div>
       )}

@@ -13,10 +13,7 @@ export default function UserPage() {
     <main className="min-h-screen p-6 md:p-10">
       <header className="max-w-2xl mx-auto mb-10">
         <div className="flex items-center gap-3 mb-1">
-          <Link
-            href="/"
-            className="text-gray-500 hover:text-gray-300 text-sm transition-colors"
-          >
+          <Link href="/" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">
             ← Back
           </Link>
         </div>
@@ -42,9 +39,7 @@ export default function UserPage() {
         {aztec.error && (
           <div className="bg-red-900/30 border border-red-700 rounded-xl px-4 py-3">
             <p className="text-xs text-red-300 font-medium">Error</p>
-            <p className="text-xs text-red-400 mt-0.5 break-all">
-              {aztec.error}
-            </p>
+            <p className="text-xs text-red-400 mt-0.5 break-all">{aztec.error}</p>
           </div>
         )}
 
@@ -54,8 +49,8 @@ export default function UserPage() {
               Contract
             </h2>
             <p className="text-xs text-gray-500 mt-1">
-              Attach an existing ZKCard contract from the bottom-right badge or
-              deploy one from the Bank Portal.
+              Attach an existing ZKCard contract from the bottom-right badge or deploy one from the
+              Bank Portal.
             </p>
           </div>
         )}
@@ -84,9 +79,7 @@ export default function UserPage() {
               ) : aztec.cards.length === 0 ? (
                 <div className="border border-dashed border-gray-700 rounded-2xl p-8 text-center">
                   <p className="text-gray-500 text-sm">No cards yet.</p>
-                  <p className="text-gray-600 text-xs mt-1">
-                    Ask a bank to issue you a card.
-                  </p>
+                  <p className="text-gray-600 text-xs mt-1">Ask a bank to issue you a card.</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
@@ -97,10 +90,7 @@ export default function UserPage() {
               )}
             </div>
 
-            <ProveOwnership
-              onProve={aztec.proveOwnership}
-              isLoading={aztec.isLoading}
-            />
+            <ProveOwnership onProve={aztec.proveOwnership} isLoading={aztec.isLoading} />
           </>
         )}
       </div>
