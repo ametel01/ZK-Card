@@ -18,8 +18,8 @@ function bankGradient(bankId: string): string {
     "from-rose-600 to-pink-900",
     "from-amber-600 to-orange-900",
     "from-cyan-600 to-sky-900",
-  ];
-  return gradients[parseInt(bankId.slice(-4), 16) % gradients.length];
+  ] as const;
+  return gradients[parseInt(bankId.slice(-4), 16) % gradients.length] ?? gradients[0];
 }
 
 const WHITEPAPER_URL = "https://ethereum.org/whitepaper/";
@@ -32,7 +32,10 @@ export function BuyModal({ onClose }: BuyModalProps) {
 
   // Auto-connect on mount only if no wallet session is active yet.
   useEffect(() => {
-    if (aztec.address) return;
+    if (aztec.address) {
+      return;
+    }
+
     aztec.connect().catch((e) => {
       setErrorMsg(e instanceof Error ? e.message : String(e));
       setStep("error");
@@ -42,7 +45,10 @@ export function BuyModal({ onClose }: BuyModalProps) {
 
   // Once the verified wallet and contract are set, load cards.
   useEffect(() => {
-    if (!aztec.address || !aztec.contractAddress) return;
+    if (!aztec.address || !aztec.contractAddress) {
+      return;
+    }
+
     aztec
       .refreshCards()
       .then(() => setStep("select"))
@@ -67,10 +73,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative z-10 bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
         {/* Header */}
@@ -79,9 +82,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
             <div className="w-8 h-8 bg-gradient-to-br from-violet-500 to-indigo-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
               ZK
             </div>
-            <span className="text-white font-semibold text-sm">
-              Verify ownership to claim
-            </span>
+            <span className="text-white font-semibold text-sm">Verify ownership to claim</span>
           </div>
           <button
             onClick={onClose}
@@ -101,9 +102,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
                   Attach or deploy a ZKCard contract before proving ownership.
                 </p>
               ) : (
-                <p className="text-indigo-400 text-sm animate-pulse">
-                  Connecting wallet…
-                </p>
+                <p className="text-indigo-400 text-sm animate-pulse">Connecting wallet…</p>
               )}
             </div>
           )}
@@ -112,8 +111,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
           {step === "select" && (
             <div className="space-y-4">
               <p className="text-gray-400 text-sm">
-                Select a card to prove ownership. No card details will be
-                shared.
+                Select a card to prove ownership. No card details will be shared.
               </p>
 
               {aztec.cards.length === 0 && (
@@ -127,11 +125,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
 
               <div className="space-y-2">
                 {aztec.cards.map((card, i) => (
-                  <CardRow
-                    key={i}
-                    card={card}
-                    onClick={() => handleSelectCard(card)}
-                  />
+                  <CardRow key={i} card={card} onClick={() => handleSelectCard(card)} />
                 ))}
               </div>
             </div>
@@ -143,9 +137,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
               <div className="relative w-14 h-14">
                 <div className="absolute inset-0 rounded-full border-4 border-indigo-900" />
                 <div className="absolute inset-0 rounded-full border-4 border-t-indigo-500 animate-spin" />
-                <div className="absolute inset-0 flex items-center justify-center text-lg">
-                  🔐
-                </div>
+                <div className="absolute inset-0 flex items-center justify-center text-lg">🔐</div>
               </div>
               <div className="text-center space-y-1">
                 <p className="text-white font-semibold">Generating ZK proof…</p>
@@ -165,9 +157,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
                 </div>
                 <div>
                   <p className="text-white font-semibold">Ownership verified</p>
-                  <p className="text-gray-500 text-xs">
-                    Card details were never revealed.
-                  </p>
+                  <p className="text-gray-500 text-xs">Card details were never revealed.</p>
                 </div>
               </div>
 
@@ -178,12 +168,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
                 </div>
                 <div className="text-indigo-300 truncate">{provenBankId}</div>
                 <div className="border-t border-gray-700 pt-2 space-y-1">
-                  {[
-                    "card_number_hash",
-                    "expiry_year",
-                    "expiry_month",
-                    "credit_limit",
-                  ].map((f) => (
+                  {["card_number_hash", "expiry_year", "expiry_month", "credit_limit"].map((f) => (
                     <div key={f} className="flex justify-between">
                       <span className="text-gray-500">{f}</span>
                       <span className="text-gray-600">hidden</span>
@@ -206,12 +191,8 @@ export function BuyModal({ onClose }: BuyModalProps) {
           {step === "error" && (
             <div className="space-y-4">
               <div className="bg-red-900/20 border border-red-800 rounded-xl p-4">
-                <p className="text-red-400 text-sm font-semibold mb-1">
-                  Failed
-                </p>
-                <p className="text-red-300 text-xs font-mono break-all">
-                  {errorMsg}
-                </p>
+                <p className="text-red-400 text-sm font-semibold mb-1">Failed</p>
+                <p className="text-red-300 text-xs font-mono break-all">{errorMsg}</p>
               </div>
               <button
                 onClick={() => {
@@ -238,13 +219,7 @@ export function BuyModal({ onClose }: BuyModalProps) {
   );
 }
 
-function CardRow({
-  card,
-  onClick,
-}: {
-  card: CardNoteData;
-  onClick: () => void;
-}) {
+function CardRow({ card, onClick }: { card: CardNoteData; onClick: () => void }) {
   const gradient = bankGradient(card.bankId);
   const last4 = card.cardNumberHash.slice(-4).toUpperCase();
   const expiry = `${String(card.expiryMonth).padStart(2, "0")}/${String(card.expiryYear).slice(-2)}`;
@@ -258,15 +233,11 @@ function CardRow({
       <div
         className={`w-12 h-8 rounded-lg bg-gradient-to-br ${gradient} flex-shrink-0 flex items-center justify-center`}
       >
-        <span className="text-white text-[9px] font-bold tracking-wider">
-          ZK
-        </span>
+        <span className="text-white text-[9px] font-bold tracking-wider">ZK</span>
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="text-white text-sm font-medium truncate">
-          {card.label ?? "ZK Card"}
-        </p>
+        <p className="text-white text-sm font-medium truncate">{card.label ?? "ZK Card"}</p>
         <p className="text-gray-500 text-xs font-mono">
           **** {last4} · {expiry} · ${card.creditLimit.toLocaleString()} limit
         </p>

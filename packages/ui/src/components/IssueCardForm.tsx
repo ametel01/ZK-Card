@@ -33,6 +33,19 @@ interface IssueCardFormProps {
 const BN254_FR_MODULUS =
   21888242871839275222246405745257275088696311157297823662689037894645226208583n;
 
+function isLabelMap(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((item) => typeof item === "string")
+  );
+}
+
+function readStoredLabels(): Record<string, string> {
+  const parsed: unknown = JSON.parse(localStorage.getItem("zk-card-labels") ?? "{}");
+  return isLabelMap(parsed) ? parsed : {};
+}
+
 // SHA-256 digest reduced mod the BN254 Fr modulus. Used instead of Poseidon2
 // because the browser lacks a Poseidon2 WASM module.
 async function hashCardNumber(cardNumber: string): Promise<bigint> {
@@ -56,9 +69,7 @@ export function IssueCardForm({
   const [expiryYear, setExpiryYear] = useState(2028);
   const [expiryMonth, setExpiryMonth] = useState(12);
   const [creditLimit, setCreditLimit] = useState(500000); // $5000.00 in cents
-  const [status, setStatus] = useState<"idle" | "pending" | "done" | "error">(
-    "idle",
-  );
+  const [status, setStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
   const [txNote, setTxNote] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -66,9 +77,7 @@ export function IssueCardForm({
     setStatus("pending");
     setTxNote("");
     try {
-      const cardNumberHashBig = await hashCardNumber(
-        cardNumber.replace(/\s/g, ""),
-      );
+      const cardNumberHashBig = await hashCardNumber(cardNumber.replace(/\s/g, ""));
       await onIssue({
         holderAddress: holderAddr,
         cardNumberHash: cardNumberHashBig.toString(),
@@ -78,13 +87,8 @@ export function IssueCardForm({
       });
       // Save label to localStorage so the cardholder UI can display it.
       const hash = "0x" + cardNumberHashBig.toString(16).padStart(64, "0");
-      const existing = JSON.parse(
-        localStorage.getItem("zk-card-labels") ?? "{}",
-      );
-      localStorage.setItem(
-        "zk-card-labels",
-        JSON.stringify({ ...existing, [hash]: label }),
-      );
+      const existing = readStoredLabels();
+      localStorage.setItem("zk-card-labels", JSON.stringify({ ...existing, [hash]: label }));
       setStatus("done");
       setTxNote("Card issued! The holder's PXE will discover the note.");
     } catch (err) {
@@ -122,9 +126,7 @@ export function IssueCardForm({
         </div>
 
         <div>
-          <label className="block text-xs text-gray-400 mb-1">
-            Holder Address
-          </label>
+          <label className="block text-xs text-gray-400 mb-1">Holder Address</label>
           <input
             type="text"
             value={holderAddr}
@@ -153,9 +155,7 @@ export function IssueCardForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-gray-400 mb-1">
-              Expiry Month
-            </label>
+            <label className="block text-xs text-gray-400 mb-1">Expiry Month</label>
             <input
               type="number"
               min={1}
@@ -166,9 +166,7 @@ export function IssueCardForm({
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-400 mb-1">
-              Expiry Year
-            </label>
+            <label className="block text-xs text-gray-400 mb-1">Expiry Year</label>
             <input
               type="number"
               min={2025}

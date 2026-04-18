@@ -25,18 +25,9 @@ import type { Wallet } from "@aztec/aztec.js/wallet";
 import { hashToEmoji } from "@aztec/wallet-sdk/crypto";
 import { WalletManager } from "@aztec/wallet-sdk/manager";
 import type { WalletProvider as WalletExtensionProvider } from "@aztec/wallet-sdk/manager";
-import {
-  deployZKCard,
-  getZKCardContract,
-  parseCard,
-  type CardNoteData,
-} from "@/lib/zkcard";
+import { deployZKCard, getZKCardContract, parseCard, type CardNoteData } from "@/lib/zkcard";
 
-export type ConnectionStatus =
-  | "disconnected"
-  | "connecting"
-  | "connected"
-  | "error";
+export type ConnectionStatus = "disconnected" | "connecting" | "connected" | "error";
 
 export type AztecRole = "bank" | "user";
 
@@ -71,11 +62,21 @@ const CHAIN_INFO: ChainInfo = {
   version: new Fr(1),
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isLabelMap(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every((item) => typeof item === "string");
+}
+
 async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(path, options);
-  const data = await res.json();
+  const data: unknown = await res.json();
   if (!res.ok) {
-    throw new Error(data.error ?? `API error ${res.status}`);
+    const message =
+      isRecord(data) && typeof data.error === "string" ? data.error : `API error ${res.status}`;
+    throw new Error(message);
   }
   return data as T;
 }
@@ -100,13 +101,28 @@ async function discoverWalletProvider(): Promise<WalletExtensionProvider> {
 }
 
 function readStoredContractAddress(): string | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
+
   return localStorage.getItem(CONTRACT_ADDRESS_KEY);
 }
 
 function storeContractAddress(address: string): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
+
   localStorage.setItem(CONTRACT_ADDRESS_KEY, address);
+}
+
+function readStoredLabels(): Record<string, string> {
+  if (typeof window === "undefined") {
+    return {};
+  }
+
+  const parsed: unknown = JSON.parse(localStorage.getItem(LABEL_STORAGE_KEY) ?? "{}");
+  return isLabelMap(parsed) ? parsed : {};
 }
 
 function formatField(value: bigint | string | number): string {
@@ -118,9 +134,7 @@ const AztecContext = createContext<AztecState | null>(null);
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const [address, setAddress] = useState<string | null>(null);
-  const [contractAddress, setContractAddressState] = useState<string | null>(
-    null,
-  );
+  const [contractAddress, setContractAddressState] = useState<string | null>(null);
   const [cards, setCards] = useState<CardNoteData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,11 +158,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const syncContractAddress = useCallback(async (): Promise<string | null> => {
-    const registry = await api<{ status: string; address?: string }>(
-      "/api/status",
-    );
-    const serverAddr =
-      registry.status === "ready" && registry.address ? registry.address : null;
+    const registry = await api<{ status: string; address?: string }>("/api/status");
+    const serverAddr = registry.status === "ready" && registry.address ? registry.address : null;
     const addr = serverAddr ?? readStoredContractAddress();
 
     if (addr) {
@@ -268,16 +279,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       await withLoading(async () => {
         const contract = await getZKCardContract(wallet, addr);
         const holder = AztecAddress.fromString(params.holderAddress);
+        const issueCardMethod = contract.methods.issue_card;
 
-        await contract.methods
-          .issue_card(
-            holder,
-            BigInt(params.cardNumberHash),
-            params.expiryYear,
-            params.expiryMonth,
-            BigInt(params.creditLimit),
-          )
-          .send({ from: account });
+        if (!issueCardMethod) {
+          throw new Error("ZKCard artifact is missing issue_card.");
+        }
+
+        await issueCardMethod(
+          holder,
+          BigInt(params.cardNumberHash),
+          params.expiryYear,
+          params.expiryMonth,
+          BigInt(params.creditLimit),
+        ).send({ from: account });
       });
     },
     [requireContractAddress, requireWallet, withLoading],
@@ -289,11 +303,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const addr = requireContractAddress();
       return await withLoading(async () => {
         const contract = await getZKCardContract(wallet, addr);
+        const proveCardOwnershipMethod = contract.methods.prove_card_ownership;
+
+        if (!proveCardOwnershipMethod) {
+          throw new Error("ZKCard artifact is missing prove_card_ownership.");
+        }
+
         // Submit a real transaction so the proof is verified on-chain, not
         // just simulated locally in the PXE.
-        await contract.methods
-          .prove_card_ownership(BigInt(bankId))
-          .send({ from: account });
+        await proveCardOwnershipMethod(BigInt(bankId)).send({ from: account });
         return formatField(bankId);
       });
     },
@@ -305,25 +323,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const addr = requireContractAddress();
     const fetched = await withLoading(async () => {
       const contract = await getZKCardContract(wallet, addr);
-      const simResult = await contract.methods
-        .get_cards(account, 0)
-        .simulate({ from: account });
-      const [rawCards] = simResult.result as [
-        Array<Parameters<typeof parseCard>[0]>,
-        boolean,
-      ];
+      const getCardsMethod = contract.methods.get_cards;
 
-      return rawCards
-        .filter((card) => BigInt(card.bank_id) !== 0n)
-        .map(parseCard);
+      if (!getCardsMethod) {
+        throw new Error("ZKCard artifact is missing get_cards.");
+      }
+
+      const simResult = await getCardsMethod(account, 0).simulate({ from: account });
+      const [rawCards] = simResult.result as [Array<Parameters<typeof parseCard>[0]>, boolean];
+
+      return rawCards.filter((card) => BigInt(card.bank_id) !== 0n).map(parseCard);
     });
 
-    const labels: Record<string, string> =
-      typeof window === "undefined"
-        ? {}
-        : JSON.parse(localStorage.getItem(LABEL_STORAGE_KEY) ?? "{}");
+    const labels = readStoredLabels();
     setCards(
-      fetched.map((card) => ({ ...card, label: labels[card.cardNumberHash] })),
+      fetched.map((card) => {
+        const label = labels[card.cardNumberHash];
+        return label ? { ...card, label } : card;
+      }),
     );
   }, [requireContractAddress, requireWallet, withLoading]);
 
@@ -366,9 +383,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return (
-    <AztecContext.Provider value={value}>{children}</AztecContext.Provider>
-  );
+  return <AztecContext.Provider value={value}>{children}</AztecContext.Provider>;
 }
 
 export function useAztec(role: AztecRole = "bank"): AztecState {
@@ -380,7 +395,10 @@ export function useAztec(role: AztecRole = "bank"): AztecState {
   const { address, contractAddress, refreshCards } = ctx;
 
   useEffect(() => {
-    if (role !== "user" || !address || !contractAddress) return;
+    if (role !== "user" || !address || !contractAddress) {
+      return;
+    }
+
     void refreshCards();
   }, [role, address, contractAddress, refreshCards]);
 

@@ -2,16 +2,42 @@
 
 import { useState, useEffect, useCallback } from "react";
 
-type Status =
-  | "checking"
-  | "offline"
-  | "not-deployed"
-  | "attaching"
-  | "ready"
-  | "attach-error";
+type Status = "checking" | "offline" | "not-deployed" | "attaching" | "ready" | "attach-error";
 
 const POLL_INTERVAL = 5000;
 const CONTRACT_ADDRESS_KEY = "zk-card-contract-address";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readStatusResponse(value: unknown): { status: Status; address: string | null } {
+  if (
+    isRecord(value) &&
+    value.status === "ready" &&
+    typeof value.address === "string" &&
+    value.address.length > 0
+  ) {
+    return { status: "ready", address: value.address };
+  }
+
+  if (isRecord(value) && value.status === "not-deployed") {
+    return { status: "not-deployed", address: null };
+  }
+
+  return { status: "offline", address: null };
+}
+
+function readDeployResponse(value: unknown): {
+  contractAddress: string | null;
+  error: string | null;
+} {
+  return {
+    contractAddress:
+      isRecord(value) && typeof value.contractAddress === "string" ? value.contractAddress : null,
+    error: isRecord(value) && typeof value.error === "string" ? value.error : null,
+  };
+}
 
 export function ContractStatusBadge() {
   const [status, setStatus] = useState<Status>("checking");
@@ -22,7 +48,7 @@ export function ContractStatusBadge() {
   const check = useCallback(async () => {
     try {
       const res = await fetch("/api/status");
-      const data = await res.json();
+      const data = readStatusResponse(await res.json());
       if (data.status === "ready" && data.address) {
         setStatus("ready");
         setAddress(data.address);
@@ -69,7 +95,9 @@ export function ContractStatusBadge() {
 
   async function handleAttach() {
     const existingAddress = window.prompt("Enter the deployed ZKCard address");
-    if (!existingAddress) return;
+    if (!existingAddress) {
+      return;
+    }
 
     setStatus("attaching");
     setAttachError(null);
@@ -79,13 +107,16 @@ export function ContractStatusBadge() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ existingAddress }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      const data = readDeployResponse(await res.json());
+      if (!res.ok) {
+        throw new Error(data.error ?? `HTTP ${res.status}`);
+      }
+
       const stored = data.contractAddress ?? existingAddress;
       setStatus("ready");
       setAddress(stored);
       localStorage.setItem(CONTRACT_ADDRESS_KEY, stored);
-      check();
+      void check();
     } catch (e) {
       setAttachError(e instanceof Error ? e.message : String(e));
       setStatus("attach-error");
@@ -117,15 +148,10 @@ export function ContractStatusBadge() {
       <button
         onClick={clickable ? handleAttach : undefined}
         onMouseEnter={() =>
-          (status === "ready" || status === "attach-error") &&
-          setShowTooltip(true)
+          (status === "ready" || status === "attach-error") && setShowTooltip(true)
         }
         onMouseLeave={() => setShowTooltip(false)}
-        disabled={
-          status === "attaching" ||
-          status === "checking" ||
-          status === "offline"
-        }
+        disabled={status === "attaching" || status === "checking" || status === "offline"}
         className={`
           flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium
           bg-gray-900/90 border backdrop-blur-sm transition-all
@@ -137,13 +163,9 @@ export function ContractStatusBadge() {
                 : "border-gray-800 text-gray-500 cursor-default"
           }
         `}
-        title={
-          status === "attach-error" && attachError ? attachError : undefined
-        }
+        title={status === "attach-error" && attachError ? attachError : undefined}
       >
-        <span
-          className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot[status]}`}
-        />
+        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot[status]}`} />
         {label[status]}
       </button>
 

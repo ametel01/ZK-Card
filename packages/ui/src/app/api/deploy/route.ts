@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
 import { getContractAddress, setContractAddress } from "@/lib/contract";
 
+function readExistingAddress(body: unknown): string | null {
+  if (!body || typeof body !== "object" || !("existingAddress" in body)) {
+    return null;
+  }
+
+  const { existingAddress } = body;
+  return typeof existingAddress === "string" && existingAddress.length > 0 ? existingAddress : null;
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => ({}));
+    const body: unknown = await request.json().catch(() => ({}));
+    const existingAddress = readExistingAddress(body);
 
-    if (body.existingAddress) {
-      const address = setContractAddress(body.existingAddress);
+    if (existingAddress) {
+      const address = setContractAddress(existingAddress);
       return NextResponse.json({ contractAddress: address });
     }
 
@@ -17,8 +27,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
-        error:
-          "Deploy with a connected Aztec wallet first, then register the contract address.",
+        error: "Deploy with a connected Aztec wallet first, then register the contract address.",
       },
       { status: 400 },
     );
