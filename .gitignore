@@ -2,6 +2,8 @@
 node_modules/
 
 # Next.js
+.next/
+out/
 packages/ui/.next/
 packages/ui/out/
 packages/ui/next-env.d.ts
@@ -17,6 +19,8 @@ packages/contracts/target/
 # Build outputs
 dist/
 build/
+coverage/
+*.tsbuildinfo
 
 # Logs
 *.log
@@ -28,7 +32,8 @@ pnpm-debug.log*
 Thumbs.db
 
 # Editor
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo

@@ -5,5 +5,8 @@
   "scripts": {
     "compile": "aztec compile",
     "test": "aztec test"
+  },
+  "devDependencies": {
+    "@aztec/cli": "4.2.0"
   }
 }

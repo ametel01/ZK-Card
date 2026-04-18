@@ -7,9 +7,13 @@
     "compile": "pnpm --filter contracts compile",
     "test": "pnpm --filter contracts test",
     "lint": "pnpm --filter ui lint",
+    "lint:fix": "pnpm --filter ui lint:fix",
     "format": "pnpm --filter ui format",
     "format:check": "pnpm --filter ui format:check",
+    "typecheck": "pnpm --filter ui typecheck",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check",
     "dev": "pnpm --filter ui dev",
+    "start": "pnpm --filter ui start",
     "prebuild": "pnpm --filter contracts compile",
     "build": "pnpm --filter ui build"
   }
